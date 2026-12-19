@@ -22,7 +22,9 @@
 
 module LDPC(
     
-    input clk, reset
+    input clk, reset,
+    
+    output kek
     
     );
 endmodule
