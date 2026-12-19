@@ -1,0 +1,15 @@
+# Ignore files by default, but traverse all directories.
+*
+!*/
+!/.gitignore
+
+# Verilog and SystemVerilog sources and headers
+!*.v
+!*.vh
+!*.sv
+!*.svh
+
+# FPGA and timing constraints
+!*.xdc
+!*.sdc
+!*.ucf
