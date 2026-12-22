@@ -25,13 +25,13 @@ module check_node(
         output logic signed [31:0] r [0:5] // check-to-var messages
     );
     
-    logic [31:9] magnitude [0:5]; // abs values of inouts
+    logic [31:0] magnitude [0:5]; // abs values of inouts
     
     genvar i, k;
     generate
         
         for (k = 0; k < 6; k++) begin // get abs value
-            assign magnitude[k] = q[k][31] ? -q[k] : q[k];
+            assign magnitude[k] = q[k][31] ? -$unsigned(q[k]) : $unsigned(q[k]);
         end
         
         for (i = 0; i < 6; i++) begin
