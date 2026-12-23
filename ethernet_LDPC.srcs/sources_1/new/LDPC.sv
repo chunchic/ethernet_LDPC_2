@@ -30,7 +30,8 @@ module LDPC #(
     input logic signed [31:0] L [0:N-1],
      
     output logic [N-1:0] decoded,
-    output logic busy, done, parity_ok
+    output logic busy, done, parity_ok,
+    output logic [$clog2(max_steps+1):0] step
     );
     
     typedef enum logic [1:0] {IDLE, INIT, DECODE, FINISH} state_t;
@@ -143,7 +144,7 @@ module LDPC #(
         endcase
     end
     
-    logic [31:0] step;
+    
     
     always_ff @(posedge clk) begin
         if (reset) begin
