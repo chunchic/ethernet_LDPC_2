@@ -1,4 +1,4 @@
-
+FPGA to PC transmission sequence
 
 | IP byte | IPv4 TX | UDP TX | Buffer index | Byte sent by IPv4 |
 |---|---|---|---|---|
@@ -12,6 +12,6 @@
 | 29–34 | PAYLOAD | PAYLOAD | 1–6 | `decoded[47:40]` through `decoded[7:0]`, MSB first |
 | 35 | PAYLOAD | PAYLOAD | 7 | `parity_ok` as `00` or `01` |
 | 36 | PAYLOAD | PAYLOAD | 8 | `step` with `udp_last = 1` |
-| After byte 36 | DONE | DONE | 0 | None — `tx_done` signals completion |
+| After byte 36 | IDLE | IDLE | 0 | None — `tx_done` signals completion |
 
 
