@@ -36,13 +36,10 @@ module ethernet_LDPC_top #(
     input logic eth_crs_dv, eth_rx_er,
     
     output logic [1:0] eth_txd,
-    output logic eth_tx_en
-    
+    output logic eth_tx_en,
+    output logic eth_refclk, eth_rstn
     );
-    
-    logic reset;
-    assign reset = ~resetn;
-    
+  
     logic [7:0] ip_rx_data;
     logic ip_rx_valid, ip_rx_last, ip_rx_ready;
     
@@ -70,19 +67,55 @@ module ethernet_LDPC_top #(
     logic [7:0] ip_tx_data;
     logic ip_tx_valid, ip_tx_last, ip_tx_ready;
     
-    logic eth_refclk, eth_rstn;
-    assign eth_rstn = resetn;
-    
-    clk_wiz_0 clk_50mhz
+/////////////////////////////////////////////////////////////////////////////////////    
+
+    logic clk50, clk50_45; // normal and 45 phase shift for external PHY (check nexys a7 manual)
+    logic locked; // clock stable
+
+   clk_wiz_0 instance_name
    (
     // Clock out ports
-    .clk_out1(eth_refclk),     // output clk_out1
+    .clk_out1(clk50),     // output clk_out1
+    .clk_out2(clk50_45),     // output clk_out2
     // Status and control signals
     .resetn(resetn), // input resetn
     .locked(locked),       // output locked
    // Clock in ports
     .clk_in1(clk)      // input clk_in1
 );
+    assign eth_ref_clk = clk50_45;
+
+    // keep reset for minimum 100 us according to LAN8720A Ethernet PHY
+    logic reset; // active-high for all modules
+    logic reset_req; // reset requested, clock unstable
+    logic [15:0] reset_counter; // PHY reset delay counter
+    
+    (*ASYNC_REG = "TRUE"*)
+    logic [1:0] sync_reset; // two-stage reset synchronizer (double flop)
+
+    // assert reset if reset button pressed or clocking wizard not stabilized    
+    assign reset_req = (resetn == 0) || (locked == 0); 
+    
+    // double flop
+    always_ff @(posedge clk50 or posedge reset_req) begin
+        if (reset_req) begin
+            sync_reset <= 2'b11;
+        end else begin
+            sync_reset <= sync_reset << 1;
+        end
+    end 
+    
+    // keep reset for 655 us
+    always_ff @(posedge clk50 or posedge sync_reset[1]) begin
+        if (sync_reset[1]) begin
+            reset_counter <= 0;
+        end else if (!reset_counter[15]) begin
+            reset_counter <= reset_counter + 1;
+        end
+    end
+    
+    assign eth_rstn = reset_counter[15]; // active-low for Ethernet PHY
+    assign reset = !eth_rstn; // active-high for modules
     
 ////////////////////////////////////////////////////////////////////////////////////
     
@@ -91,7 +124,7 @@ module ethernet_LDPC_top #(
         .fpga_mac(fpga_mac),
         .pc_mac(pc_mac)
     ) eth_rx (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .eth_rxd(eth_rxd),
         .eth_crs_dv(eth_crs_dv),
@@ -108,7 +141,7 @@ module ethernet_LDPC_top #(
         .fpga_ip(fpga_ip),
         .pc_ip(pc_ip)
     ) ip_rx (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .ip_data(ip_rx_data),
         .ip_valid(ip_rx_valid),
@@ -126,7 +159,7 @@ module ethernet_LDPC_top #(
         .fpga_port(fpga_port)
 //        .pc_port(pc_port)
     ) udp_rx_module (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .udp_data(udp_rx_data),
         .udp_valid(udp_rx_valid),
@@ -142,7 +175,7 @@ module ethernet_LDPC_top #(
     input_buffer #(
         .N(N)
     ) input_buffer_module (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .input_clear(input_clear),
         .input_full(input_full),
@@ -155,7 +188,7 @@ module ethernet_LDPC_top #(
     );
     
     LDPC_controller controller (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .input_clear(input_clear),
         .input_full(input_full),
@@ -171,7 +204,7 @@ module ethernet_LDPC_top #(
         .N(N),
         .max_steps(max_steps)
     ) LDPC_module (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .start(start),
         .busy(busy),
@@ -186,7 +219,7 @@ module ethernet_LDPC_top #(
     output_buffer #(
         .N(N)
     ) output_buffer_module (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .result_load(result_load),
         
@@ -202,7 +235,7 @@ module ethernet_LDPC_top #(
         .fpga_port(fpga_port),
         .pc_port(pc_port)
     ) udp_tx_module (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .udp_data(udp_tx_data),
         .udp_valid(udp_tx_valid),
@@ -220,7 +253,7 @@ module ethernet_LDPC_top #(
         .fpga_ip(fpga_ip),
         .pc_ip(pc_ip)
     ) ip_tx (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .ip_data(ip_tx_data),
         .ip_valid(ip_tx_valid),
@@ -237,7 +270,7 @@ module ethernet_LDPC_top #(
         .fpga_mac(fpga_mac),
         .pc_mac(pc_mac)
     ) eth_tx (
-        .clk(clk),
+        .clk(clk50),
         .reset(reset),
         .eth_txd(eth_txd),
         .eth_tx_en(eth_tx_en),
