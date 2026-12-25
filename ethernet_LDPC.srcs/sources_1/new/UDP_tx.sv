@@ -31,7 +31,7 @@ module UDP_tx #(
     output logic tx_done, 
     
     //output buffer
-    input logic [7:0] data,
+    input logic [7:0] tx_data,
     output logic [7:0] tx_index,
     
     // IPv4
@@ -131,7 +131,7 @@ module UDP_tx #(
             
             PAYLOAD: begin
                 udp_valid = 1'b1;
-                udp_data = data;
+                udp_data = tx_data;
                 
                 if (tx_index == payload_bytes-1) begin
                     udp_last = 1'b1;

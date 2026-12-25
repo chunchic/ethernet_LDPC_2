@@ -55,7 +55,8 @@ module ethernet_LDPC_top #(
     logic start, busy, done;
     logic [N-1:0] decoded;
     logic parity_ok;
-    logic [7:0] step;
+    logic [$clog2(max_steps+1):0] step;
+    logic result_load, result_clearm, tx_done;
     
     logic [7:0] tx_index;
     logic [7:0] tx_data;
@@ -77,6 +78,7 @@ module ethernet_LDPC_top #(
         .reset(reset),
         .eth_rxd(eth_rxd),
         .eth_crs_dv(eth_crs_dv),
+        .eth_rx_er(eth_rx_er),
         
         .ip_data(ip_rx_data),
         .ip_valid(ip_rx_valid),
@@ -104,8 +106,8 @@ module ethernet_LDPC_top #(
     
     UDP_rx #(
         .N(N),
-        .fpga_port(fpga_port),
-        .pc_port(pc_port)
+        .fpga_port(fpga_port)
+//        .pc_port(pc_port)
     ) udp_rx_module (
         .clk(clk),
         .reset(reset),
@@ -114,10 +116,10 @@ module ethernet_LDPC_top #(
         .udp_last(udp_rx_last),
         .udp_ready(udp_rx_ready),
         
-        .data(rx_data),
-        .valid(rx_valid),
-        .last(rx_last),
-        .ready(rx_ready)
+        .rx_data(rx_data),
+        .rx_valid(rx_valid),
+        .rx_last(rx_last),
+        .rx_ready(rx_ready)
     );
     
     input_buffer #(
@@ -173,11 +175,11 @@ module ethernet_LDPC_top #(
         
         .decoded(decoded),
         .parity_ok(parity_ok),
-        .step(step),
+        .step(8'(step)),
         .tx_index(tx_index),
-        .data(data)
+        .tx_data(tx_data)
     );
-    
+
     UDP_tx #(
         .N(N),
         .fpga_port(fpga_port),
@@ -190,7 +192,7 @@ module ethernet_LDPC_top #(
         .udp_last(udp_tx_last),
         .udp_ready(udp_tx_ready),
         
-        .data(data),
+        .tx_data(tx_data),
         .result_valid(result_valid),
         .tx_done(tx_done),
         .tx_index(tx_index)

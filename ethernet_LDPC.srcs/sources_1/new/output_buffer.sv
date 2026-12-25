@@ -33,7 +33,7 @@ module output_buffer #(
         
         // for UDP transmitter interface
         input logic [7:0] tx_index, // requested byte index
-        output logic [7:0] data
+        output logic [7:0] tx_data
     );
     
     localparam int byte_size = (N+7)/8; // bytes for decoded bits
@@ -51,6 +51,6 @@ module output_buffer #(
         end
     end 
     
-    assign data = (tx_index < total_bytes) ? buffer[tx_index] : 8'b0;
+    assign tx_data = (tx_index < total_bytes) ? buffer[tx_index] : 8'b0;
     
 endmodule
