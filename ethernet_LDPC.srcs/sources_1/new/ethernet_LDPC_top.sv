@@ -31,7 +31,7 @@ module ethernet_LDPC_top #(
     parameter logic [15:0] pc_port = 5001
     )(
     
-    input logic clk, reset,
+    input logic clk, resetn,
     input logic [1:0] eth_rxd,
     input logic eth_crs_dv, eth_rx_er,
     
@@ -39,6 +39,9 @@ module ethernet_LDPC_top #(
     output logic eth_tx_en
     
     );
+    
+    logic reset;
+    assign reset = ~resetn;
     
     logic [7:0] ip_rx_data;
     logic ip_rx_valid, ip_rx_last, ip_rx_ready;
@@ -56,7 +59,7 @@ module ethernet_LDPC_top #(
     logic [N-1:0] decoded;
     logic parity_ok;
     logic [$clog2(max_steps+1):0] step;
-    logic result_load, result_clearm, tx_done;
+    logic result_load, result_valid, tx_done;
     
     logic [7:0] tx_index;
     logic [7:0] tx_data;
@@ -66,6 +69,20 @@ module ethernet_LDPC_top #(
     
     logic [7:0] ip_tx_data;
     logic ip_tx_valid, ip_tx_last, ip_tx_ready;
+    
+    logic eth_refclk, eth_rstn;
+    assign eth_rstn = resetn;
+    
+    clk_wiz_0 clk_50mhz
+   (
+    // Clock out ports
+    .clk_out1(eth_refclk),     // output clk_out1
+    // Status and control signals
+    .resetn(resetn), // input resetn
+    .locked(locked),       // output locked
+   // Clock in ports
+    .clk_in1(clk)      // input clk_in1
+);
     
 ////////////////////////////////////////////////////////////////////////////////////
     
@@ -217,7 +234,6 @@ module ethernet_LDPC_top #(
     );
     
     ethernet_tx #(
-        .N(N),
         .fpga_mac(fpga_mac),
         .pc_mac(pc_mac)
     ) eth_tx (
