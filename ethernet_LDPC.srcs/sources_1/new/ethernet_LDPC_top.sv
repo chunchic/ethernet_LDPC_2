@@ -83,7 +83,7 @@ module ethernet_LDPC_top #(
    // Clock in ports
     .clk_in1(clk)      // input clk_in1
 );
-    assign eth_ref_clk = clk50_45;
+    assign eth_refclk = clk50_45;
 
     // keep reset for minimum 100 us according to LAN8720A Ethernet PHY
     logic reset; // active-high for all modules
