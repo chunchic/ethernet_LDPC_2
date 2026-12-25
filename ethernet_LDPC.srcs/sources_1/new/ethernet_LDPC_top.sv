@@ -76,12 +76,158 @@ module ethernet_LDPC_top #(
         .clk(clk),
         .reset(reset),
         .eth_rxd(eth_rxd),
-        .eth_crs_dv(eth_crs_dv)
+        .eth_crs_dv(eth_crs_dv),
+        
+        .ip_data(ip_rx_data),
+        .ip_valid(ip_rx_valid),
+        .ip_last(ip_rx_last),
+        .ip_ready(ip_rx_ready)
     );
     
+    ipv4_rx #(
+        .N(N),
+        .fpga_ip(fpga_ip),
+        .pc_ip(pc_ip)
+    ) ip_rx (
+        .clk(clk),
+        .reset(reset),
+        .ip_data(ip_rx_data),
+        .ip_valid(ip_rx_valid),
+        .ip_last(ip_rx_last),
+        .ip_ready(ip_rx_ready),
+        
+        .udp_data(udp_rx_data),
+        .udp_valid(udp_rx_valid),
+        .udp_last(udp_rx_last),
+        .udp_ready(udp_rx_ready)
+    );
     
+    UDP_rx #(
+        .N(N),
+        .fpga_port(fpga_port),
+        .pc_port(pc_port)
+    ) udp_rx_module (
+        .clk(clk),
+        .reset(reset),
+        .udp_data(udp_rx_data),
+        .udp_valid(udp_rx_valid),
+        .udp_last(udp_rx_last),
+        .udp_ready(udp_rx_ready),
+        
+        .data(rx_data),
+        .valid(rx_valid),
+        .last(rx_last),
+        .ready(rx_ready)
+    );
     
+    input_buffer #(
+        .N(N)
+    ) input_buffer_module (
+        .clk(clk),
+        .reset(reset),
+        .input_clear(input_clear),
+        .input_full(input_full),
+        
+        .rx_data(rx_data),
+        .rx_valid(rx_valid),
+        .rx_last(rx_last),
+        .rx_ready(rx_ready),
+        .L(L)
+    );
     
+    LDPC_controller controller (
+        .clk(clk),
+        .reset(reset),
+        .input_clear(input_clear),
+        .input_full(input_full),
+        
+        .start(start),
+        .done(done),
+        .result_load(result_load),
+        .result_valid(result_valid),
+        .tx_done(tx_done)
+    );
     
+    LDPC #(
+        .N(N),
+        .max_steps(max_steps)
+    ) LDPC_module (
+        .clk(clk),
+        .reset(reset),
+        .start(start),
+        .busy(busy),
+        .done(done),
+        .L(L),
+        
+        .decoded(decoded),
+        .parity_ok(parity_ok),
+        .step(step)
+    );
+    
+    output_buffer #(
+        .N(N)
+    ) output_buffer_module (
+        .clk(clk),
+        .reset(reset),
+        .result_load(result_load),
+        
+        .decoded(decoded),
+        .parity_ok(parity_ok),
+        .step(step),
+        .tx_index(tx_index),
+        .data(data)
+    );
+    
+    UDP_tx #(
+        .N(N),
+        .fpga_port(fpga_port),
+        .pc_port(pc_port)
+    ) udp_tx_module (
+        .clk(clk),
+        .reset(reset),
+        .udp_data(udp_tx_data),
+        .udp_valid(udp_tx_valid),
+        .udp_last(udp_tx_last),
+        .udp_ready(udp_tx_ready),
+        
+        .data(data),
+        .result_valid(result_valid),
+        .tx_done(tx_done),
+        .tx_index(tx_index)
+    );
+    
+    ipv4_tx #(
+        .N(N),
+        .fpga_ip(fpga_ip),
+        .pc_ip(pc_ip)
+    ) ip_tx (
+        .clk(clk),
+        .reset(reset),
+        .ip_data(ip_tx_data),
+        .ip_valid(ip_tx_valid),
+        .ip_last(ip_tx_last),
+        .ip_ready(ip_tx_ready),
+        
+        .udp_data(udp_tx_data),
+        .udp_valid(udp_tx_valid),
+        .udp_last(udp_tx_last),
+        .udp_ready(udp_tx_ready)
+    );
+    
+    ethernet_tx #(
+        .N(N),
+        .fpga_mac(fpga_mac),
+        .pc_mac(pc_mac)
+    ) eth_tx (
+        .clk(clk),
+        .reset(reset),
+        .eth_txd(eth_txd),
+        .eth_tx_en(eth_tx_en),
+        
+        .ip_data(ip_tx_data),
+        .ip_valid(ip_tx_valid),
+        .ip_last(ip_tx_last),
+        .ip_ready(ip_tx_ready)
+    );
     
 endmodule
