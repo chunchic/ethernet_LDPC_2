@@ -43,9 +43,6 @@ module UDP_rx #(
     logic [3:0] udp_index; // 0 to 7 is header, 8 is payload
     logic dropping; // if 1, ignore the rest of invalid datagram
     
-    
-    
-    
     always_ff @(posedge clk) begin
         if (reset) begin
             udp_index <= 0;
