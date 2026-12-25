@@ -179,52 +179,53 @@ module ethernet_tx #(
                         // finished transimmiting current byte
                         if (pair_index == 3) begin
                             byte_index <= byte_index + 1;
-                        end
                         
-                        case (state)
-                            
-                            // send seven preamble bytes and one SFD
-                            PREAMBLE: begin
-                                if (byte_index == 7) begin
-                                    byte_index <= 0;
-                                    state <= HEADER;
+                        
+                            case (state)
+                                
+                                // send seven preamble bytes and one SFD
+                                PREAMBLE: begin
+                                    if (byte_index == 7) begin
+                                        byte_index <= 0;
+                                        state <= HEADER;
+                                    end
                                 end
-                            end
-                            
-                            // send 14-byte ethernet header
-                            HEADER: begin
-                                if (byte_index == 13) begin
-                                    byte_index <= 0;
-                                    state <= PAYLOAD;
+                                
+                                // send 14-byte ethernet header
+                                HEADER: begin
+                                    if (byte_index == 13) begin
+                                        byte_index <= 0;
+                                        state <= PAYLOAD;
+                                    end
                                 end
-                            end
-                            
-                            PAYLOAD: begin // ETHERNET PAYLOAD MUST BE AT LEAST 46 bits
-                                if (byte_index >= 45 && byte_index + 1 >= ip_length) begin
-                                    byte_index <= 0;
-                                    state <= FCS;
+                                
+                                PAYLOAD: begin // ETHERNET PAYLOAD MUST BE AT LEAST 46 bits
+                                    if (byte_index >= 45 && byte_index + 1 >= ip_length) begin
+                                        byte_index <= 0;
+                                        state <= FCS;
+                                    end
                                 end
-                            end
-                            
-                            // send 4 CRC bytes
-                            FCS: begin 
-                                if (byte_index == 3) begin
-                                    byte_index <= 0;
-                                    state <= GAP;
+                                
+                                // send 4 CRC bytes
+                                FCS: begin 
+                                    if (byte_index == 3) begin
+                                        byte_index <= 0;
+                                        state <= GAP;
+                                    end
                                 end
-                            end
-                            
-                            // wait 12 byte times before next frame
-                            GAP: begin 
-                                if (byte_index == 11) begin
-                                    byte_index <= 0;
-                                    state <= LOAD;
+                                
+                                // wait 12 byte times before next frame
+                                GAP: begin 
+                                    if (byte_index == 11) begin
+                                        byte_index <= 0;
+                                        state <= LOAD;
+                                    end
                                 end
-                            end
-                            
-                            default: state <= LOAD;
-                            
-                        endcase
+                                
+                                default: state <= LOAD;
+                                
+                            endcase
+                        end
                     end
 //                end
                                                
