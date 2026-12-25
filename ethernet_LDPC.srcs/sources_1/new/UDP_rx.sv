@@ -37,11 +37,20 @@ module UDP_rx #(
     input logic rx_ready
     );
     
-    localparam int byte_size = (N+7)/8;
+    localparam int byte_size = 4*N;
     localparam logic [15:0] udp_length = byte_size + 8;
     
     logic [3:0] udp_index; // 0 to 7 is header, 8 is payload
     logic dropping; // if 1, ignore the rest of invalid datagram
+    
+    // accept header bytes, discarded packets or payload when buffer is ready
+    assign udp_ready = (rx_ready == 1 || udp_index < 8 || dropping == 1) && (reset == 0);
+    
+    assign rx_data = udp_data;
+    // only send payload after 8-byte UDP header
+    assign rx_valid = (udp_valid == 1) && (udp_index == 8) && (dropping == 0) && (reset == 0); 
+    assign rx_last = (rx_valid == 1) && (udp_last == 1);
+    
     
     always_ff @(posedge clk) begin
         if (reset) begin

@@ -43,9 +43,12 @@ module UDP_tx #(
     );
     
     localparam int byte_size = (N+7)/8; // bytes for decoded bits
+    localparam int payload_bytes = byte_size + 2; // + parity_ok + step
     typedef enum logic [1:0] {IDLE, HEADER, PAYLOAD, DONE} state_t;
     state_t state;
     logic [2:0] header_index; // udp header byte index from 0 to 7
+    
+
     
     always_ff @(posedge clk) begin
         if (reset) begin
@@ -77,9 +80,9 @@ module UDP_tx #(
                 
                 PAYLOAD: begin
                     if (udp_valid && udp_ready) begin
-                        if (tx_index == byte_size) begin
+                        if (udp_last) begin
                             tx_index <= 0;
-                            state = DONE;
+                            state <= DONE;
                         end else begin
                             tx_index <= tx_index + 1;
                         end
@@ -99,7 +102,7 @@ module UDP_tx #(
         end
     end
     
-    localparam logic [15:0] udp_length = byte_size + 8; // header + payload
+    localparam logic [15:0] udp_length = payload_bytes + 8; // header + payload
     always_comb begin
         udp_data = 8'b0;
         udp_valid = 1'b0;
@@ -130,7 +133,7 @@ module UDP_tx #(
                 udp_valid = 1'b1;
                 udp_data = data;
                 
-                if (tx_index == byte_size-1) begin
+                if (tx_index == payload_bytes-1) begin
                     udp_last = 1'b1;
                 end
             end

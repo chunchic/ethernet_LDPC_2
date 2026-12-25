@@ -84,13 +84,14 @@ module ipv4_rx #(
             // dont care about service, not checking 0
             1: dropping <= high_byte != 8'h45;
             3: dropping <= {high_byte, ip_data} != ip_length;
-            7: dropping <= ({high_byte, ip_data} & 16'hbfff); // dont fragment, offset zero
+            7: dropping <= (({high_byte, ip_data} & 16'hbfff) != 16'b0); // dont fragment, offset zero
             9: dropping <= high_byte == 0 || ip_data != 8'd17; // check time to live and UDP protocol
-            // 11 is for checksum, already done
+            // 11 completes checksum
             13: dropping <= {high_byte, ip_data} != pc_ip[31:16];
             15: dropping <= {high_byte, ip_data} != pc_ip[15:0];
             17: dropping <= {high_byte, ip_data} != fpga_ip[31:16];
-            19: dropping <= {high_byte, ip_data} != fpga_ip[15:0];
+            19: dropping <= ({high_byte, ip_data} != fpga_ip[15:0]) || (folded_sum != 16'hffff);
+            // when adding all ipv4 words + checksum = 16'hFFFF
             
             default: dropping <= 1'b0;
             

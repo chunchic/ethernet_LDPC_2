@@ -46,7 +46,7 @@ module input_buffer #(
     logic [counter_size-1:0] byte_counter;
     assign rx_ready = (input_full == 0) && (input_clear == 0) && (reset == 0);
     always_ff @(posedge clk) begin
-        if (reset) begin
+        if (reset || input_clear) begin
 //            buffer <= 'b0; // check this part. might be unnecessary for synth. only for simulation
             byte_counter <= 'b0;
             input_full <= 1'b0;

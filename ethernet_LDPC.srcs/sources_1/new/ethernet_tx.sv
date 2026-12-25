@@ -78,7 +78,7 @@ module ethernet_tx #(
     c = value;
     
     for (int i = 0; i < 2; i++) begin
-        c = (c >> 1) ^ ((c[0] ^ bits_in[1]) ? 32'hEDB88320 : 0);
+        c = (c >> 1) ^ ((c[0] ^ bits_in[i]) ? 32'hEDB88320 : 0);
     end
     
     return c;
@@ -130,7 +130,7 @@ module ethernet_tx #(
             byte_index <= 0;
             pair_index <= 0;
             ip_length <= 0; // ip_length stores the length of packet ONLY WHEN LAST BYTE ARRIVES
-            crc <= 1;
+            crc <= 32'hFFFF_FFFF;
             eth_txd <= 0;
             eth_tx_en <= 0;
         end else begin
@@ -144,18 +144,17 @@ module ethernet_tx #(
                 LOAD: begin
                     if (ip_valid && ip_ready) begin
                         packet[byte_index] <= ip_data;
-                    end
-                    
-                    if (ip_last) begin
-                        ip_length <= byte_index + 1;
-                        byte_index <= 0;
-                        crc <= 1;
-                        state <= PREAMBLE;
-                    end else if (byte_index == 1499) begin
-                        byte_index <= 0;
-                        state <= DROP;
-                    end else begin
-                        byte_index <= byte_index + 1;
+                        if (ip_last) begin
+                            ip_length <= byte_index + 1;
+                            byte_index <= 0;
+                            crc <= 32'hFFFF_FFFF;
+                            state <= PREAMBLE;
+                        end else if (byte_index == 1499) begin
+                            byte_index <= 0;
+                            state <= DROP;
+                        end else begin
+                            byte_index <= byte_index + 1;
+                        end
                     end
                 end
                        
@@ -168,7 +167,7 @@ module ethernet_tx #(
                     
                 // ethernet frame transmission
                 default: begin
-                    if (ip_valid && ip_ready) begin
+//                    if (ip_valid && ip_ready) begin
                         pair_index <= pair_index + 1;
                         
                         if (state == HEADER || state == PAYLOAD) begin
@@ -227,7 +226,7 @@ module ethernet_tx #(
                             
                         endcase
                     end
-                end
+//                end
                                                
             endcase
             

@@ -50,7 +50,7 @@ module ethernet_rx #(
     localparam int ip_bytes = 20 + 8 + 4*N; // 20 for ipv4 header, 8 for udp header 
     localparam int width = $clog2(ip_bytes);
     localparam int frame_bytes = 14 + ((ip_bytes < 46) ? 46 : ip_bytes) + 4;
-    localparam logic [111:0] mac_header = {pc_mac, fpga_mac, 16'h0800}; // destination, source, IPv4 EtherType
+    localparam logic [111:0] mac_header = {fpga_mac, pc_mac, 16'h0800}; // destination, source, IPv4 EtherType
     
     typedef enum logic [1:0] {SEARCH, RECEIVE, SEND, DROP} state_t;
     state_t state;
@@ -66,8 +66,8 @@ module ethernet_rx #(
     logic [5:0] shift; // first three 2-bit pairs
     assign current_byte = {pair_data, shift}; // assemble current byte
     
-    assign ip_data = packet[byte_index];
-    assign ip_valid = (state == SEND) || (reset == 0);
+    assign ip_data = ip_valid ? packet[byte_index] : 8'b0;
+    assign ip_valid = (state == SEND) && (reset == 0);
     assign ip_last = (ip_valid == 1) && (byte_index == ip_bytes - 1);
     
     // ethernet CRC-32 (cyclic redundancy check) to detect transmission errors
@@ -85,7 +85,7 @@ module ethernet_rx #(
     c = value;
     
     for (int i = 0; i < 2; i++) begin
-        c = (c >> 1) ^ ((c[0] ^ bits_in[1]) ? 32'hEDB88320 : 0);
+        c = (c >> 1) ^ ((c[0] ^ bits_in[i]) ? 32'hEDB88320 : 0);
     end
     
     return c;
@@ -93,14 +93,15 @@ module ethernet_rx #(
     
     logic [7:0] sfd; // start frame delimeter
     logic delayed_dv, delayed_err; // need to delay dv because finished transmission
-    logic idle = (delayed_dv == 0) && (eth_crs_dv == 0); // ONLY AFTER TWO CONSECUTIVE dv 1
+    logic idle;
+    assign idle = (delayed_dv == 0) && (eth_crs_dv == 0); // ONLY AFTER TWO CONSECUTIVE dv 1
     always_ff @(posedge clk) begin
         if (reset) begin
             state <= SEARCH;
             byte_index <= 0;
             pair_index <= 0;
             shift <= 0;
-            crc <= 1;
+            crc <= 32'hFFFF_FFFF;
             delayed_dv <= 0;
             delayed_err <= 0;
             sfd <= 0;
@@ -122,7 +123,7 @@ module ethernet_rx #(
                         sfd <= 0;
                         byte_index <= 0;
                         pair_index <= 0;
-                        crc <= 0;
+                        crc <= 32'hFFFF_FFFF;
                         state <= RECEIVE;
                     end
                 end
