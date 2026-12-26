@@ -22,7 +22,7 @@
 
 module ethernet_LDPC_top #(
     parameter int N = 50,
-    parameter int max_steps = 10,
+    parameter int max_steps = 32,
     parameter logic [47:0] fpga_mac = 48'h02_00_00_00_00_01,
     parameter logic [47:0] pc_mac = 48'h02_00_00_00_00_02,
     parameter int fpga_ip = 32'hC0A8010A, // 192.168.1.10
