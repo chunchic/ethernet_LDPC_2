@@ -61,8 +61,8 @@ module variable_node_pipelined(
     
     
     // stage 1
-    logic [32:0] a_1, b_1;
-    logic [31:0] L_1, r1_1, r2_1;
+    logic signed [32:0] a_1, b_1;
+    logic signed [31:0] L_1, r1_1, r2_1;
     always_ff @(posedge clk) begin
         a_1 <= L + r[0];
         b_1 <= r[1] + r[2];
@@ -73,8 +73,8 @@ module variable_node_pipelined(
     
     
     // stage 2
-    logic [33:0] q_2 [0:2];
-    logic [33:0] L_total;
+    logic signed [33:0] q_2 [0:2];
+    logic signed [33:0] L_total;
     always_ff @(posedge clk) begin
         q_2[0] <= L_1 + b_1;
         q_2[1] <= a_1 + r2_1;
@@ -93,7 +93,7 @@ module variable_node_pipelined(
         end
     endgenerate
     always_ff @(posedge clk) begin
-        bit_out <= total2[33];
+        bit_out <= L_total[33];
     end
     
 endmodule

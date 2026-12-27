@@ -42,9 +42,7 @@ module check_node_pipelined(
     endfunction
     
     // pipelining valid
-    logic [4:0] valid;
-    logic [5:0] signs;
-    
+    logic [4:0] valid;    
     always_ff @(posedge clk) begin
         if (reset) begin // no reset needed for other registers
             valid <= 5'b0; // only care about valid
@@ -85,7 +83,7 @@ module check_node_pipelined(
         for (j = 0; j < 6; j++) begin
             always_ff @(posedge clk) begin
                 abs_q_2[j] <= abs_q_1[j]; 
-                total_sign_2[j] <= total_sign_1[i];
+                total_sign_2[j] <= total_sign_1[j];
             end
         end
     endgenerate
@@ -106,7 +104,7 @@ module check_node_pipelined(
         for (j = 0; j < 6; j++) begin
             always_ff @(posedge clk) begin
                 abs_q_3[j] <= abs_q_2[j]; 
-                total_sign_3[j] <= total_sign_2[i];
+                total_sign_3[j] <= total_sign_2[j];
             end
         end
     endgenerate
