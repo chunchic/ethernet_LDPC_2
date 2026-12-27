@@ -40,7 +40,7 @@ module variable_node(
     end
     
     function automatic logic signed [31:0] saturate (
-        input logic signed [33:0] value // fittin a big Q10.24 number into Q8.24 range
+        input logic signed [33:0] value // fitting a big Q10.24 number into Q8.24 range
     );
     
         if (value > 34'sd2147483647) begin
