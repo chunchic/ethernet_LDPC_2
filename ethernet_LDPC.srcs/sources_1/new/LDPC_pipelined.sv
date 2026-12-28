@@ -37,7 +37,7 @@ module LDPC_pipelined #(
     assign busy = state != IDLE;
     assign done = state == FINISH;
     
-    logic signed [N-1:0] L_saved [0:N-1]; // original LLRs
+    logic signed [31:0] L_saved [0:N-1]; // original LLRs
     logic signed [31:0] r [0:N-1][0:2]; // check to var messages
     logic signed [31:0] q [0:N-1][0:2]; // var to check messages
     logic [N-1:0] bit_out; // current decoded bits
@@ -130,6 +130,7 @@ module LDPC_pipelined #(
         end
     endgenerate
     
+    logic v_bit;
     variable_node_pipelined vnp (
         .clk(clk),
         .reset(reset),
@@ -137,9 +138,46 @@ module LDPC_pipelined #(
         .L(v_L),
         .r(v_r),
         .q(v_q),
-        .bit_out(bit_out),
+        .bit_out(v_bit),
         .valid_out(variable_valid_out)
     );
+    
+    always_ff @(posedge clk) begin
+        if (reset) begin
+            v_sent <= 0;
+            v_received <= 0;
+        end else begin
+            if (state == DECODE) begin
+                v_sent <= 0;
+                v_received <= 0;
+            end else begin
+                if (variable_valid_in) begin
+                    v_sent <= v_sent + 1;
+                end 
+                
+                if (variable_valid_out) begin
+                    v_received <= v_received + 1;
+                end
+            end
+        end
+    end
+    
+    // initializing q
+    always_ff @(posedge clk) begin
+        if (state == INIT) begin
+            for (int j = 0; j < N; j++) begin
+                bit_out[j] <= L_saved[j][31];
+                for (int k = 0; k < 3; k++) begin
+                    q[j][k] <= L_saved[j];
+                end 
+            end
+        end else if (variable_valid_out) begin
+            bit_out[v_received] <= v_bit;
+            for (int k = 0; k < 3; k++) begin
+                q[v_received][k] <= v_q[k];
+            end
+        end
+    end
     
     // syndrome checker
     syndrome_check #(
@@ -221,7 +259,7 @@ module LDPC_pipelined #(
                     step <= 0;
                     parity_ok <= 0;
                     for (int i = 0; i < N; i++) begin
-                        L_saved <= L;
+                        L_saved[i] <= L[i];
                     end
                 end
             end
