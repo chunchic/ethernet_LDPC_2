@@ -12,12 +12,38 @@ Edit [`ethernet_LDPC_top.sv`](ethernet_LDPC.srcs/sources_1/new/ethernet_LDPC_top
 
 ## How LDPC decoding works
 
-Each LLR gives the decoder an initial guess for one bit. Positive values favor 0, negative values favor 1, and a larger magnitude means more confidence. Each parity check requires an even number of ones in a small group of bits.
+Each input log-likelihood ratio (LLR) $L_i$ gives the decoder an initial guess for bit $i$. Positive values favor 0, negative values favor 1, and larger magnitudes mean more confidence. Initially, each bit sends $q = L_i$ to each of its three parity checks.
 
-The decoder first checks the initial guesses. If any check fails, it repeats two **min-sum** updates.
+Each check covers six bits and requires an even number of ones. For example, a check passes when
 
-1. **Check nodes** send each bit a recommendation based on the other bits in its group. Their signs determine which bit value would satisfy the check. The smallest magnitude among those bits sets the confidence.
-2. **Variable nodes** add the incoming recommendations to the original LLR and use the sign of the sum to decide the bit. When sending a message back to a check, they leave out that check's own contribution.
+$$
+b_0 \oplus b_1 \oplus b_2 \oplus b_3 \oplus b_4 \oplus b_5 = 0.
+$$
+
+Here $\oplus$ means XOR. If any check fails, the decoder repeats two **min-sum** updates. The indices below refer to the ports of one node, as in the RTL.
+
+**1. Check node.** To send a message back to port 0, the check uses only the other five inputs. Their signs determine which bit value would satisfy the check. The smallest magnitude sets the confidence.
+
+$$
+r_0 = \left(\prod_{j=1}^{5} \mathrm{sign}(q_j)\right)
+      \min_{1 \le j \le 5} |q_j|.
+$$
+
+For example, if only one of those five inputs is negative and the smallest magnitude is $0.8$, the check sends $r_0 = -0.8$, favoring bit 1. The same rule applies to each output, always excluding its own input.
+
+**2. Variable node.** Bit $i$ receives three messages and adds them to its original LLR. The sign of the total determines the decoded bit.
+
+$$
+L_{\mathrm{total}} = L_i + r_0 + r_1 + r_2,
+\qquad
+\hat{b}_i =
+\begin{cases}
+1 & L_{\mathrm{total}} < 0,\\
+0 & L_{\mathrm{total}} \ge 0.
+\end{cases}
+$$
+
+When replying to a check, the variable node leaves out that check's own message. For example, the reply to port 0 is $q_0 = L_i + r_1 + r_2$. The RTL saturates each outgoing $q$ to the signed 32-bit range.
 
 Decoding stops when all checks pass or the decoder reaches `max_steps`. A result with `parity_ok = 1` satisfies every check but can still differ from the original codeword.
 
