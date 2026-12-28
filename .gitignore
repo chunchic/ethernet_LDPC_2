@@ -22,3 +22,6 @@
 
 # Recreate the Clocking Wizard locally in Vivado
 /*.srcs/sources_1/ip/clk_wiz_0/
+
+# Local MAC address configuration
+/ethernet_LDPC.srcs/sources_1/new/ethernet_LDPC_pipelined_top.sv
