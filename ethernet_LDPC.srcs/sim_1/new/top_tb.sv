@@ -20,7 +20,7 @@ module top_tb;
     wire eth_rstn;               // active-low PHY reset
 
     // Instantiate top module
-    ethernet_LDPC_top #(
+    ethernet_LDPC_pipelined_top #(
     .N(64)
     ) dut (
         .clk(clk),

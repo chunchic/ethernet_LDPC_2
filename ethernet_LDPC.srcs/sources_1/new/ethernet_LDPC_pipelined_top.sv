@@ -266,4 +266,19 @@ module ethernet_LDPC_pipelined_top #(
         .udp_ready(udp_tx_ready)
     );
 
+    ethernet_tx #(
+        .fpga_mac(fpga_mac),
+        .pc_mac(pc_mac)
+    ) eth_tx (
+        .clk(clk50),
+        .reset(reset),
+        .eth_txd(eth_txd),
+        .eth_tx_en(eth_tx_en),
+        
+        .ip_data(ip_tx_data),
+        .ip_valid(ip_tx_valid),
+        .ip_last(ip_tx_last),
+        .ip_ready(ip_tx_ready)
+    );
+
 endmodule
